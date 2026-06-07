@@ -1,0 +1,17 @@
+{
+  "name": "TripSync",
+  "short_name": "TripSync",
+  "description": "Collaborative travel planning app",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#140f23",
+  "theme_color": "#140f23",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "192x192 512x512",
+      "purpose": "any maskable"
+    }
+  ]
+}

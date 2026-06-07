@@ -1,0 +1,210 @@
+          {/* EXPENSES MODULE */}
+          {/* ========================================== */}
+          {activeTab === 'expenses' && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
+              
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <h2 style={{ fontSize: "1.8rem", fontWeight: 800, color: "white" }}>Expense Ledger</h2>
+                  <p style={{ color: "var(--text-secondary)" }}>Track who paid what and settle up.</p>
+                </div>
+                <button className="btn btn-primary" onClick={() => setShowAddExpenseModal(true)}>
+                  <Plus size={18} />
+                  <span>Add Expense</span>
+                </button>
+              </div>
+
+              <div className="glass-panel" style={{ padding: "30px", border: "1px solid var(--accent-cyan)", background: "rgba(0, 240, 255, 0.05)" }}>
+                <h3 style={{ fontSize: "1.2rem", fontWeight: 800, marginBottom: "20px", display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Wallet size={18} style={{ color: "var(--accent-cyan)" }} />
+                  <span>My Balances (Live)</span>
+                </h3>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "20px" }}>
+                  <div style={{ padding: "15px", background: "rgba(244, 63, 94, 0.1)", border: "1px solid rgba(244, 63, 94, 0.3)", borderRadius: "12px" }}>
+                    <h4 style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "10px" }}>I Need to Pay To:</h4>
+                    {simplifiedDebts.filter(d => d.fromEmail === currentUser.email.toLowerCase()).length === 0 ? (
+                      <span style={{ color: "var(--text-muted)", fontStyle: "italic" }}>No outstanding payments.</span>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                        {simplifiedDebts.filter(d => d.fromEmail === currentUser.email.toLowerCase()).map((d, i) => (
+                          <div key={i} style={{ display: "flex", justifyContent: "space-between", color: "var(--text-primary)" }}>
+                            <span>{d.toName}</span>
+                            <span style={{ color: "#f43f5e", fontWeight: "bold" }}>?{d.amount.toFixed(2)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ padding: "15px", background: "rgba(16, 185, 129, 0.1)", border: "1px solid rgba(16, 185, 129, 0.3)", borderRadius: "12px" }}>
+                    <h4 style={{ color: "var(--text-secondary)", fontSize: "0.9rem", marginBottom: "10px" }}>I Need to Collect From:</h4>
+                    {simplifiedDebts.filter(d => d.toEmail === currentUser.email.toLowerCase()).length === 0 ? (
+                      <span style={{ color: "var(--text-muted)", fontStyle: "italic" }}>Nothing to collect.</span>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                        {simplifiedDebts.filter(d => d.toEmail === currentUser.email.toLowerCase()).map((d, i) => (
+                          <div key={i} style={{ display: "flex", justifyContent: "space-between", color: "var(--text-primary)" }}>
+                            <span>{d.fromName}</span>
+                            <span style={{ color: "#10b981", fontWeight: "bold" }}>?{d.amount.toFixed(2)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-panel" style={{ padding: "30px" }}>
+                <h3 style={{ fontSize: "1.2rem", fontWeight: 800, marginBottom: "20px" }}>Expense History</h3>
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                  {expenses.filter(e => e.category !== "Settlement").length === 0 ? (
+                    <div style={{ textAlign: "center", color: "var(--text-muted)", padding: "30px 0" }}>
+                      No expenses recorded yet.
+                    </div>
+                  ) : (
+                    expenses.filter(e => e.category !== "Settlement").map((exp) => {
+                      const isMine = exp.paidByEmail.toLowerCase() === currentUser.email.toLowerCase();
+                      
+                      let displayDesc = exp.description || "";
+                      let customSplits = null;
+                      if (exp.description && exp.description.trim().startsWith("{")) {
+                        try {
+                          const parsed = JSON.parse(exp.description);
+                          if (parsed && typeof parsed === "object") {
+                            displayDesc = parsed.text || "";
+                            if (parsed.splits) customSplits = parsed.splits;
+                          }
+                        } catch (e) {}
+                      }
+
+                      let catEmoji = "??";
+                      if (exp.category === "Transport") catEmoji = "??";
+                      else if (exp.category === "Food") catEmoji = "??";
+                      else if (exp.category === "Lodging") catEmoji = "??";
+                      else if (exp.category === "Activities") catEmoji = "???";
+
+                      let splitLabel = "Split: Everyone";
+                      if (customSplits) {
+                        const splitCount = Object.keys(customSplits).length;
+                        if (splitCount === members.length) splitLabel = "Split: Everyone";
+                        else splitLabel = "Split: " + splitCount + " person(s)";
+                      }
+
+                      return (
+                        <div key={exp.id} style={{
+                          padding: "16px 20px",
+                          background: "rgba(255,255,255,0.02)",
+                          border: "1px solid var(--border-glass)",
+                          borderRadius: "12px",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center"
+                        }}>
+                          <div style={{ display: "flex", gap: "15px", alignItems: "center" }}>
+                            <span style={{ fontSize: "1.8rem" }}>{catEmoji}</span>
+                            <div>
+                              <h4 style={{ fontWeight: 600, fontSize: "1.05rem" }}>{exp.title}</h4>
+                              <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)", display: "flex", gap: "8px", marginTop: "2px" }}>
+                                <span>Paid by: {isMine ? "You" : exp.paidByName}</span>
+                                <span>•</span>
+                                <span style={{ color: "var(--text-muted)" }}>{splitLabel}</span>
+                              </span>
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
+                            <span style={{ fontSize: "1.2rem", fontWeight: 800, color: "var(--accent-cyan)" }}>
+                              ?{exp.amount.toFixed(2)}
+                            </span>
+                            {(isHost || isMine) && (
+                              <button onClick={() => handleDeleteExpense(exp.id)} style={{ padding: "4px 8px", background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}>
+                                <Trash2 size={14} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {showAddExpenseModal && (
+                <div style={{
+                  position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
+                  backgroundColor: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center",
+                  justifyContent: "center", zIndex: 1000, padding: "20px"
+                }}>
+                  <div className="glass-panel" style={{ width: "100%", maxWidth: "500px", padding: "30px", maxHeight: "90vh", overflowY: "auto" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+                      <h3 style={{ fontSize: "1.4rem", fontWeight: 800 }}>Add New Expense</h3>
+                      <button onClick={() => setShowAddExpenseModal(false)} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer" }}>
+                        <X size={20} />
+                      </button>
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
+                      <div>
+                        <label style={{ display: "block", marginBottom: "8px", color: "var(--text-secondary)", fontSize: "0.9rem" }}>Amount (?)</label>
+                        <input type="number" className="input-field" value={expAmount} onChange={(e) => setExpAmount(e.target.value)} placeholder="0.00" />
+                      </div>
+                      <div>
+                        <label style={{ display: "block", marginBottom: "8px", color: "var(--text-secondary)", fontSize: "0.9rem" }}>Category</label>
+                        <select className="input-field" value={expCategory} onChange={(e) => setExpCategory(e.target.value)} style={{ width: "100%", backgroundColor: "rgba(255,255,255,0.05)" }}>
+                          <option value="Food">Food ??</option>
+                          <option value="Transport">Transport ??</option>
+                          <option value="Lodging">Lodging ??</option>
+                          <option value="Activities">Activities ???</option>
+                          <option value="Other">Other ??</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ display: "block", marginBottom: "8px", color: "var(--text-secondary)", fontSize: "0.9rem" }}>Description</label>
+                        <input type="text" className="input-field" value={expTitle} onChange={(e) => setExpTitle(e.target.value)} placeholder="What was this for?" />
+                      </div>
+                      <div>
+                        <label style={{ display: "block", marginBottom: "8px", color: "var(--text-secondary)", fontSize: "0.9rem" }}>Paid By</label>
+                        <select className="input-field" value={expPaidBy} onChange={(e) => setExpPaidBy(e.target.value)} style={{ width: "100%", backgroundColor: "rgba(255,255,255,0.05)" }}>
+                          {members.map(m => (
+                            <option key={m.email} value={m.email}>{m.name || m.email}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ display: "block", marginBottom: "8px", color: "var(--text-secondary)", fontSize: "0.9rem" }}>Split Between</label>
+                        <div style={{ display: "flex", gap: "10px", marginBottom: "10px" }}>
+                          <label style={{ display: "flex", alignItems: "center", gap: "5px", cursor: "pointer" }}>
+                            <input type="radio" checked={splitStrategy === "all"} onChange={() => setSplitStrategy("all")} /> All Members
+                          </label>
+                          <label style={{ display: "flex", alignItems: "center", gap: "5px", cursor: "pointer" }}>
+                            <input type="radio" checked={splitStrategy === "select"} onChange={() => setSplitStrategy("select")} /> Specific Persons
+                          </label>
+                        </div>
+                        {splitStrategy === "select" && (
+                          <div style={{ display: "flex", flexDirection: "column", gap: "5px", padding: "10px", background: "rgba(255,255,255,0.03)", borderRadius: "8px" }}>
+                            {members.map(m => (
+                              <label key={m.email} style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
+                                <input 
+                                  type="checkbox" 
+                                  checked={selectedSplitEmails.includes(m.email)}
+                                  onChange={(e) => {
+                                    if (e.target.checked) setSelectedSplitEmails([...selectedSplitEmails, m.email]);
+                                    else setSelectedSplitEmails(selectedSplitEmails.filter(email => email !== m.email));
+                                  }}
+                                />
+                                {m.name || m.email}
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <button className="btn btn-primary" onClick={() => { handleAddExpense(); setShowAddExpenseModal(false); }} style={{ marginTop: "10px", padding: "14px" }}>
+                        Save Expense
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          )}

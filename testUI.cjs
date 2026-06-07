@@ -1,0 +1,25 @@
+const { chromium } = require('@playwright/test');
+(async () => {
+  const browser = await chromium.launch();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  page.on('console', msg => console.log('BROWSER LOG:', msg.text()));
+  page.on('pageerror', err => console.log('BROWSER ERROR:', err));
+  await page.goto('http://localhost:4173');
+  await page.evaluate(() => localStorage.setItem('tripsync_session', JSON.stringify({ email: 'test3@test.com', name: 'Test' })));
+  await page.reload();
+  await page.waitForTimeout(2000);
+  console.log('Clicking Create New Trip');
+  await page.click('button:has-text("Create New Trip")');
+  await page.waitForTimeout(500);
+  await page.fill('input[placeholder="e.g. Summer Beach Escape"]', 'Playwright Trip');
+  await page.fill('input[placeholder="e.g. Ibiza, Spain"]', 'Playwright Dest');
+  console.log('Submitting form');
+  await page.click('button:has-text("Create Room")');
+  await page.waitForTimeout(3000);
+  console.log('Reloading to test auto-navigate');
+  await page.reload();
+  await page.waitForTimeout(3000);
+  console.log('Done');
+  await browser.close();
+})();
